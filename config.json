@@ -1,0 +1,27 @@
+{
+  "sources": [
+    "nehnutelnosti",
+    "bazos",
+    "byval"
+  ],
+  "areas": {
+    "Vysoké Tatry": ["Poprad", "Kežmarok", "Tvrdošín"],
+    "Nízke Tatry": ["Liptovský Mikuláš", "Ružomberok", "Brezno", "Banská Bystrica"],
+    "Malá Fatra": ["Žilina", "Martin", "Dolný Kubín", "Turčianske Teplice"]
+  },
+  "bazosCircles": [
+    { "label": "Poprad", "psc": "05801", "radius": 20 },
+    { "label": "Liptovský Mikuláš", "psc": "03101", "radius": 20 },
+    { "label": "Ružomberok", "psc": "03401", "radius": 15 },
+    { "label": "Brezno", "psc": "97701", "radius": 20 },
+    { "label": "Banská Bystrica", "psc": "97401", "radius": 15 },
+    { "label": "Žilina", "psc": "01001", "radius": 20 },
+    { "label": "Martin", "psc": "03601", "radius": 20 },
+    { "label": "Dolný Kubín", "psc": "02601", "radius": 20 }
+  ],
+  "priceFrom": 0,
+  "priceTo": 400000,
+  "areaFrom": 300,
+  "areaTo": 20000,
+  "currency": "€"
+}

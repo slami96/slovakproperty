@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#FFFFFF">
+<title>Nehnuteľnosti</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
+<style>
+  /*
+   * The filter area works like a map legend: a pictogram for each kind of
+   * property (house, log cabin, plot, trees) that comes back on every card,
+   * and a small locator map for each area. Everything else stays quiet so
+   * the photos and prices carry the page.
+   */
+  :root {
+    --paper: #ECEEE8;
+    --sheet: #FFFFFF;
+    --ink: #1C2A22;
+    --ink-2: #4E5B53;
+    --ink-3: #626D65;
+    --line: #D5DAD1;
+    --line-2: #E4E8E0;
+    --wash: #F3F5F1;
+
+    --red: #D33B2C;
+    --blue: #2A64B2;
+
+    /* one colour per kind of property: brick, timber, survey blue, forest */
+    --c-domy: #C0392B;
+    --c-chaty: #8A5A2B;
+    --c-stav: #2A64B2;
+    --c-puda: #2E7D46;
+
+    --down: #2B7A44;
+    --up: #B23A2C;
+
+    --radius: 12px;
+    --gutter: 24px;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Archivo", system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
+  }
+  button, input, select { font: inherit; color: inherit; }
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 var(--gutter); }
+
+  /* ------------------------------------------------------------ masthead */
+  .masthead { background: var(--sheet); }
+  .mast { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding-top: 34px; padding-bottom: 24px; }
+  .brand { display: flex; align-items: center; gap: 20px; min-width: 0; }
+  .logo { width: 96px; height: auto; flex: none; }
+  .logo:empty { display: none; }
+  .logo .sk { fill: var(--line-2); stroke: var(--line); stroke-width: 1.4; stroke-linejoin: round; }
+  .logo .kr { fill: var(--ink); }
+  h1 {
+    margin: 0;
+    font-size: 50px; line-height: .95;
+    font-weight: 800; font-stretch: 118%;
+    letter-spacing: -0.02em;
+  }
+  .scope { margin: 9px 0 0; color: var(--ink-2); font-size: 16px; }
+  .fresh { margin: 0; text-align: right; color: var(--ink-2); font-size: 14px; line-height: 1.4; }
+  .fresh b { font-weight: 600; color: var(--ink); }
+  .fresh .warn { display: block; color: var(--up); font-weight: 600; }
+
+  /* ------------------------------------------------------------- tab bar */
+  .tabbar {
+    position: sticky; top: 0; z-index: 10;
+    background: var(--sheet);
+    border-bottom: 1px solid var(--line);
+  }
+  .tabs { display: flex; gap: 6px; }
+  .tab {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 12px 14px 11px; margin-bottom: -1px;
+    background: none; border: 0; border-bottom: 3px solid transparent;
+    color: var(--ink-2); cursor: pointer;
+    font-size: 16px; font-weight: 600;
+  }
+  .tab:first-child { margin-left: -14px; }
+  .tab .count {
+    min-width: 26px; padding: 1px 8px; border-radius: 999px;
+    background: var(--wash); border: 1px solid var(--line-2);
+    font-size: 13px; font-weight: 600; text-align: center;
+  }
+  .tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+  .tab[aria-selected="true"] .count { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+  /* --------------------------------------------------------------- legend */
+  .legend { padding-top: 22px; padding-bottom: 6px; display: grid; gap: 12px; }
+  .lg-row { display: grid; grid-template-columns: 56px 1fr; align-items: center; gap: 12px; }
+  .lg-label { color: var(--ink-3); font-size: 14px; font-weight: 500; }
+  .tiles { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  .tile {
+    display: inline-flex; align-items: center; gap: 10px;
+    min-height: 44px; padding: 7px 14px 7px 11px;
+    background: var(--sheet); border: 1px solid var(--line); border-radius: 10px;
+    cursor: pointer; text-align: left;
+    font-size: 15px; font-weight: 600; color: var(--ink);
+  }
+  .tile .n { color: var(--ink-3); font-weight: 500; font-size: 14px; }
+  .tile .short { display: none; }
+  .tile.zero:not([aria-pressed="true"]) { color: var(--ink-3); }
+  .tile.zero:not([aria-pressed="true"]) .ti, .tile.zero:not([aria-pressed="true"]) .loc { opacity: .45; }
+  .tile[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .tile[aria-pressed="true"] .n { color: rgba(255, 255, 255, .72); }
+
+  /* type pictograms: house, log cabin, plot with a pin, trees */
+  .ti { display: block; flex: none; width: 22px; height: 22px; stroke-width: 2; }
+  .k-domy { color: var(--c-domy); }
+  .k-chaty { color: var(--c-chaty); }
+  .k-stav { color: var(--c-stav); }
+  .k-puda { color: var(--c-puda); }
+  .tile[aria-pressed="true"] .ti { color: #fff; }
+
+  /* locator map: Slovakia with one area filled */
+  .loc { width: 58px; height: auto; flex: none; }
+  .loc .sk { fill: var(--line-2); stroke: #BCC4B8; stroke-width: 1.6; stroke-linejoin: round; }
+  .loc .kr { fill: var(--ink); }
+  .tile[aria-pressed="true"] .loc .sk { fill: rgba(255, 255, 255, .1); stroke: rgba(255, 255, 255, .45); }
+  .tile[aria-pressed="true"] .loc .kr { fill: #fff; }
+
+  .tools { display: flex; gap: 8px; flex-wrap: wrap; }
+  .search { position: relative; flex: 1 1 280px; max-width: 420px; }
+  .search svg { position: absolute; left: 12px; top: 50%; width: 18px; height: 18px; transform: translateY(-50%); color: var(--ink-3); pointer-events: none; }
+  #q {
+    width: 100%; min-height: 44px; padding: 10px 12px 10px 38px;
+    border: 1px solid var(--line); border-radius: 10px; background: var(--sheet);
+  }
+  #q::placeholder { color: var(--ink-3); }
+  #q:focus { outline: 2px solid var(--blue); outline-offset: -2px; }
+  #sort {
+    min-height: 44px; padding: 0 36px 0 12px; border: 1px solid var(--line); border-radius: 10px;
+    background: var(--sheet) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234E5B53' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center / 18px;
+    -webkit-appearance: none; appearance: none; font-weight: 500; cursor: pointer;
+  }
+
+  /* ---------------------------------------------------------------- list */
+  main { padding-bottom: 80px; }
+  .day {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 16px;
+    margin: 30px 0 14px; padding-bottom: 10px; border-bottom: 1px solid var(--line);
+  }
+  .day h2 { margin: 0; font-size: 26px; line-height: 1.15; font-weight: 750; letter-spacing: -0.01em; }
+  .day h2 .date { margin-left: 10px; font-size: 16px; font-weight: 450; color: var(--ink-2); letter-spacing: 0; }
+  .day .n { color: var(--ink-3); font-size: 14px; white-space: nowrap; }
+  .day.watch h2 { display: flex; align-items: center; gap: 9px; }
+  .day.watch h2 svg { width: 22px; height: 22px; color: var(--red); }
+
+  .grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+  .grid.flat { margin-top: 22px; }
+
+  .card {
+    position: relative; display: flex; flex-direction: column; overflow: hidden;
+    background: var(--sheet); border: 1px solid var(--line); border-radius: var(--radius);
+  }
+  .card a { text-decoration: none; }
+  .ph { position: relative; display: block; aspect-ratio: 3 / 2; background: var(--wash); }
+  .ph img { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ph .none { position: absolute; inset: 0; display: grid; place-items: center; color: var(--ink-3); font-size: 13px; }
+  .flag {
+    position: absolute; left: 10px; top: 10px; z-index: 2;
+    padding: 3px 8px; border-radius: 6px;
+    background: var(--down); color: #fff; font-size: 13px; font-weight: 700;
+  }
+  .flag.up, .flag.gone { background: var(--up); }
+  .flag.unknown { background: var(--ink-2); }
+  .card.is-gone .ph img { filter: grayscale(1); opacity: .7; }
+
+  .body { display: flex; flex-direction: column; flex: 1; padding: 13px 14px 10px; }
+  .main { display: block; flex: 1; }
+  .pr { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
+  .amt { font-size: 23px; line-height: 1.15; font-weight: 750; font-stretch: 88%; letter-spacing: -0.01em; }
+  .amt.ask { font-size: 16px; font-weight: 600; color: var(--ink-2); font-stretch: 100%; }
+  .pr s { color: var(--ink-3); font-size: 14px; }
+  .pr .unit { color: var(--ink-3); font-size: 13.5px; }
+  .pl { margin-top: 4px; font-size: 15px; color: var(--ink-2); }
+  .pl strong { color: var(--ink); font-weight: 650; }
+  .fx { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 12px; margin-top: 6px; font-size: 14px; color: var(--ink-2); }
+  .fx .kind { display: inline-flex; align-items: center; gap: 7px; color: var(--ink); font-weight: 500; }
+  .fx .ti { width: 18px; height: 18px; }
+  .note { margin-top: 6px; font-size: 13.5px; color: var(--ink-3); }
+
+  .actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; padding-top: 11px; border-top: 1px solid var(--line-2); }
+  .src { display: flex; flex-wrap: wrap; gap: 6px; }
+  .src a {
+    padding: 4px 8px; border-radius: 7px; background: var(--wash);
+    color: var(--ink-2); font-size: 12.5px; font-weight: 600; line-height: 1.3;
+  }
+
+  .icon {
+    display: grid; place-items: center; flex: none; cursor: pointer;
+    border: 0; border-radius: 50%; color: var(--ink);
+  }
+  .icon svg { width: 19px; height: 19px; }
+  .star {
+    position: absolute; z-index: 3; top: 10px; right: 10px;
+    width: 40px; height: 40px; background: rgba(255, 255, 255, .94);
+    box-shadow: 0 1px 3px rgba(28, 42, 34, .18);
+  }
+  .star[aria-pressed="true"] { color: var(--red); }
+  .body { position: relative; }
+  .hide { position: absolute; top: 7px; right: 7px; width: 34px; height: 34px; background: none; color: var(--ink-3); }
+  .has-hide .pr { padding-right: 26px; }
+  .hide svg { width: 16px; height: 16px; }
+
+  /* ---------------------------------------------------------- end, empty */
+  .done, .empty {
+    margin: 36px auto 0; max-width: 540px; padding: 28px 28px 26px;
+    background: var(--sheet); border: 1px solid var(--line); border-radius: var(--radius);
+    text-align: center;
+  }
+  .done h3, .empty h3 { margin: 0 0 6px; font-size: 20px; font-weight: 700; }
+  .done p, .empty p { margin: 0; color: var(--ink-2); }
+  .btn {
+    margin: 18px 0 0; padding: 12px 26px; border: 0; border-radius: 10px; cursor: pointer;
+    background: var(--ink); color: #fff; font-size: 16px; font-weight: 650;
+  }
+  .more {
+    display: block; margin: 26px auto 0; padding: 11px 22px; cursor: pointer;
+    border: 1px solid var(--ink); border-radius: 10px; background: transparent;
+    font-size: 15px; font-weight: 600;
+  }
+  .loading { margin: 48px 0; color: var(--ink-3); text-align: center; }
+  .foot { margin-top: 28px; text-align: center; color: var(--ink-3); font-size: 14px; }
+  .foot button { margin-left: 6px; padding: 4px 6px; border: 0; background: none; color: var(--ink-2); text-decoration: underline; cursor: pointer; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 20;
+    display: flex; align-items: center; gap: 16px; padding: 11px 16px; border-radius: 10px;
+    background: var(--ink); color: #fff; font-size: 15px;
+    box-shadow: 0 6px 20px rgba(28, 42, 34, .25);
+  }
+  .toast[hidden] { display: none; }
+  .toast button { padding: 4px 6px; border: 0; background: none; color: #F4CE4E; font-weight: 700; cursor: pointer; }
+
+  /* ---------------------------------------------- phone: one row per listing */
+  @media (max-width: 680px) {
+    :root { --gutter: 14px; }
+    .mast { display: block; padding-top: 18px; padding-bottom: 14px; }
+    .brand { gap: 12px; }
+    .logo { width: 58px; }
+    h1 { font-size: 32px; }
+    .scope { margin-top: 5px; font-size: 13.5px; }
+    .fresh { margin-top: 10px; text-align: left; font-size: 13px; }
+    .fresh .warn { display: inline; margin-left: 6px; }
+
+    .tabs { gap: 0; justify-content: space-between; }
+    .tab { padding: 11px 6px 10px; font-size: 15.5px; gap: 6px; }
+    .tab:first-child { margin-left: 0; }
+    .tab .count { font-size: 12.5px; padding: 1px 7px; min-width: 24px; }
+
+    .legend { padding-top: 14px; gap: 8px; }
+    .lg-row { display: block; }
+    .lg-label { display: none; }
+    .tiles { display: grid; gap: 6px; }
+    .tiles.kinds { grid-template-columns: repeat(4, 1fr); }
+    .tiles.kraje { grid-template-columns: repeat(3, 1fr); }
+    .tile {
+      flex-direction: column; justify-content: center; gap: 3px;
+      min-height: 0; padding: 8px 4px 7px; text-align: center;
+      font-size: 13.5px; line-height: 1.15;
+    }
+    .tile .full { display: none; }
+    .tile .short { display: inline; }
+    .tile .n { font-size: 12.5px; }
+    .loc { width: 46px; }
+    .tools { margin-top: 2px; flex-wrap: nowrap; }
+    .search { max-width: none; flex: 1 1 auto; min-width: 0; }
+    #sort { flex: none; }
+
+    .day { margin: 22px 0 10px; padding-bottom: 8px; }
+    .day h2 { font-size: 20px; }
+    .day h2 .date { font-size: 14px; margin-left: 6px; }
+    .day .n { font-size: 13px; }
+
+    .grid { grid-template-columns: 1fr; gap: 10px; }
+    .card { flex-direction: row; min-height: 110px; }
+    .ph { flex: none; width: 112px; aspect-ratio: auto; }
+    .flag { left: 6px; top: 6px; font-size: 11.5px; padding: 2px 6px; }
+    .body { min-width: 0; padding: 9px 10px 8px 12px; }
+    .pr { padding-right: 32px; }
+    .amt { font-size: 19px; line-height: 1.2; }
+    .pr .unit, .pr s { font-size: 12.5px; }
+    .pl, .note, .fx { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pl, .note { font-size: 13.5px; }
+    .pl { margin-top: 1px; }
+    .fx { display: block; font-size: 13px; margin-top: 2px; }
+    .fx > span { margin-right: 9px; }
+    .fx .kind { vertical-align: top; gap: 6px; }
+    .actions { margin-top: 6px; padding-top: 0; border-top: 0; }
+    .src { gap: 5px; }
+    .src a { padding: 3px 7px; font-size: 12px; }
+    .star { top: 4px; right: 4px; width: 38px; height: 38px; background: none; box-shadow: none; }
+    .hide { position: static; width: 36px; height: 36px; margin: -8px -6px -8px 0; }
+    .has-hide .pr { padding-right: 32px; }
+    .done, .empty { margin-top: 24px; padding: 22px 18px; }
+  }
+
+  /* hover only where there is a pointer, so a tapped ✕ doesn't stay grey on a phone */
+  @media (hover: hover) {
+    .tab:hover { color: var(--ink); }
+    .tile:not([aria-pressed="true"]):hover { border-color: var(--ink-3); }
+    .card:hover { border-color: #AEB7AA; }
+    .src a:hover { background: var(--line-2); color: var(--ink); }
+    .hide:hover { background: var(--wash); color: var(--ink); }
+    .btn:hover { background: #2C3D33; }
+    .more:hover { background: var(--sheet); }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .tile, .card, .src a, .hide, .tab { transition: border-color .12s, background-color .12s, color .12s; }
+  }
+</style>
+</head>
+<body>
+
+<header class="masthead">
+  <div class="wrap mast">
+    <div class="brand">
+      <svg class="logo" id="logo" viewBox="0 0 100 57.3" aria-hidden="true"></svg>
+      <div>
+        <h1>Nehnuteľnosti</h1>
+        <p class="scope" id="scope"></p>
+      </div>
+    </div>
+    <p class="fresh" id="stamp">Načítavam…</p>
+  </div>
+</header>
+<nav class="tabbar" aria-label="Prehľady"><div class="wrap tabs" id="tabs" role="tablist"></div></nav>
+<section class="wrap legend" id="filters" aria-label="Filtre"></section>
+<main class="wrap" id="out"><p class="loading">Načítavam ponuky…</p></main>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+
+  // ---------------------------------------------------------------- data
+  // The page sits at the repo root (data in ./public/data/) — or inside
+  // public/ (data in ./data/). Try both so the Vercel setting doesn't matter.
+  const ROOTS = ['./public/data/', './data/'];
+
+  // The data files store "n:JubnNBbxZll/rodinny-dom-…"; these put the start back.
+  // Býval links go to the agencies' own sites and are stored whole.
+  const LINK = {
+    n: 'https://www.nehnutelnosti.sk/detail/',
+    b: 'https://reality.bazos.sk/inzerat/',
+  };
+  const IMG = {
+    n: 'https://img.unitedclassifieds.sk/foto/',
+    b: 'https://www.bazos.sk/img/',
+    y: 'https://realitky.blob.core.windows.net/ares-images/',
+  };
+  const NAME = { n: 'Nehnuteľnosti', b: 'Bazoš' };
+  const SOURCE_NAME = { nehnutelnosti: 'Nehnuteľnosti.sk', bazos: 'Bazoš', byval: 'Býval' };
+  // Outlines of Slovakia and your three areas (their okresy) for the locator maps.
+  // ZBGIS district boundaries via github.com/drakh/slovakia-gps-data, simplified.
+  const MAP = /*GLYPHS*/{"viewBox":"0 0 100 49.8","sk":"M0.0 32.6L0.3 32.5L0.3 31.8L0.5 31.6L0.3 30.8L1.0 30.1L1.1 29.5L1.4 29.6L1.4 29.1L1.9 28.9L2.1 28.3L1.8 27.5L1.8 26.8L2.4 25.6L2.3 25.0L2.9 24.4L2.9 23.9L3.7 22.4L4.4 21.9L4.9 20.7L5.6 20.3L6.4 19.4L8.5 20.3L9.2 21.1L9.8 21.1L10.8 20.3L11.8 21.0L12.0 20.7L11.9 21.0L12.1 21.2L12.6 21.0L12.6 20.7L13.2 20.8L14.0 20.1L15.2 19.9L16.6 18.4L16.5 18.2L18.3 18.1L18.9 15.9L19.0 15.7L20.2 15.5L20.8 15.7L21.6 15.2L22.0 14.7L22.4 13.8L22.3 13.2L22.4 13.0L22.2 12.7L22.7 12.0L22.6 11.2L23.0 10.5L22.9 9.7L23.6 9.1L23.6 8.6L25.5 8.2L27.0 7.5L27.6 6.5L27.4 5.7L28.2 5.8L28.7 5.4L28.9 4.8L29.9 3.9L29.7 3.3L30.4 2.8L30.8 2.7L30.9 3.1L31.1 3.1L32.2 2.8L33.5 3.3L34.5 2.6L36.8 2.5L37.3 2.9L37.1 4.2L37.6 4.8L37.3 5.3L37.4 5.8L38.4 5.8L38.7 5.2L39.1 5.2L39.7 5.5L40.2 5.4L40.5 5.6L41.2 5.3L41.0 4.8L41.2 4.4L41.7 4.2L41.6 3.8L41.9 3.1L41.9 2.7L42.3 2.2L44.1 2.1L44.3 1.2L44.8 1.0L45.0 0.6L45.5 0.4L45.6 0.0L46.0 0.0L46.1 0.7L47.0 1.1L47.1 2.1L48.0 4.1L48.2 4.1L48.5 4.4L49.0 4.1L48.9 4.6L49.1 4.7L48.9 5.4L50.0 5.7L50.4 6.0L50.8 5.4L51.6 5.4L51.8 7.7L51.6 8.3L51.9 8.4L52.2 8.9L51.6 9.1L51.5 9.7L51.2 10.0L51.1 10.7L51.5 11.0L51.9 10.8L52.5 11.1L52.9 11.0L53.5 10.6L53.6 10.1L54.1 10.0L54.9 10.1L55.4 10.4L55.6 10.9L56.6 11.5L56.8 11.4L56.7 11.0L57.0 10.3L57.0 9.6L57.4 9.1L57.8 7.8L58.1 8.2L58.3 7.9L58.2 7.6L59.1 6.9L60.7 7.1L60.9 6.5L60.8 6.2L61.0 5.9L60.8 5.9L60.9 5.6L61.6 5.7L61.8 5.4L61.9 5.9L62.1 5.9L62.4 5.8L62.5 5.5L62.8 5.7L62.8 5.2L63.5 5.2L64.1 5.8L65.3 6.3L65.7 5.9L66.0 5.2L66.6 5.6L67.3 5.1L67.9 5.1L68.5 5.7L68.3 5.9L68.5 6.1L68.5 6.4L68.9 6.3L68.9 6.7L69.2 6.6L69.4 6.7L69.2 7.2L69.4 7.0L69.9 7.4L70.3 7.0L70.6 7.4L70.6 7.8L71.0 7.7L71.4 8.4L72.5 8.1L72.5 7.5L73.4 6.6L74.3 6.6L74.5 6.2L73.6 5.5L73.5 5.2L74.4 4.9L74.7 5.0L74.9 4.7L76.0 5.6L76.3 5.6L76.6 5.2L76.7 4.7L77.5 4.0L78.0 4.4L78.7 4.3L79.2 4.8L79.7 4.8L80.3 5.3L81.0 5.3L81.3 4.9L81.7 5.2L82.0 4.7L82.5 4.6L82.9 4.8L83.7 4.4L84.3 5.2L85.3 5.3L85.4 5.7L86.0 6.1L86.3 6.8L86.4 6.8L86.7 6.1L87.3 5.9L87.7 6.5L88.0 6.4L88.4 6.9L89.5 7.0L89.8 8.0L90.7 8.9L90.7 9.3L90.9 9.4L90.7 10.3L91.2 10.6L92.6 10.9L92.6 11.1L93.5 11.6L94.0 11.4L94.2 11.8L94.1 12.2L95.7 12.6L96.0 12.4L96.5 12.3L97.5 13.6L98.1 13.5L98.8 14.0L99.5 13.7L100.0 13.9L99.8 14.2L99.7 15.4L99.5 15.7L99.6 16.0L98.5 16.4L98.4 16.9L97.5 18.1L97.7 18.4L97.5 19.3L96.8 19.8L96.7 20.6L96.9 21.5L96.2 22.4L96.1 22.8L96.4 23.1L96.4 23.4L96.1 24.6L95.4 24.8L94.5 25.5L94.3 26.1L93.4 26.5L93.1 27.1L92.5 31.2L92.6 31.9L92.8 32.1L92.4 32.3L92.5 32.6L91.6 32.8L91.5 32.4L91.1 32.7L90.6 32.3L90.0 32.7L89.3 32.6L88.9 33.1L88.6 32.9L87.7 33.3L87.6 33.0L87.3 33.1L87.3 33.8L87.0 33.9L85.3 33.4L84.9 32.6L84.3 32.3L84.3 31.6L83.5 30.2L83.4 29.2L82.1 29.2L81.8 28.8L81.7 28.1L80.4 27.2L80.1 27.4L80.0 27.9L78.4 27.9L78.0 28.8L76.5 28.5L75.8 29.0L75.5 28.9L74.7 29.7L74.3 29.4L74.3 29.0L73.8 28.8L73.0 28.6L72.4 29.0L71.9 28.9L71.9 28.5L71.5 28.4L71.3 27.9L70.4 28.1L69.8 27.3L66.7 27.8L65.5 28.5L64.8 28.3L64.6 28.7L64.3 28.5L64.0 28.6L64.1 29.7L63.9 29.8L63.4 30.4L63.4 30.7L63.1 30.8L62.5 31.6L62.6 32.0L62.3 32.6L62.4 33.0L62.0 33.3L61.6 34.3L61.1 34.7L60.9 35.4L60.2 35.7L59.3 35.3L59.2 35.7L58.8 35.7L58.8 36.0L57.6 35.9L57.6 36.7L56.5 37.6L56.6 37.8L56.5 37.9L56.1 38.2L55.7 38.0L55.0 38.4L54.8 38.3L54.1 39.2L53.5 39.4L53.7 38.8L53.5 38.3L52.8 38.2L52.7 37.9L52.5 38.4L52.1 38.2L51.7 38.6L51.4 38.3L51.8 37.8L51.8 37.5L50.8 36.9L50.4 37.3L49.9 37.3L49.5 36.3L49.0 36.3L48.8 36.1L47.9 36.9L47.0 37.3L47.0 37.6L46.6 38.1L46.7 38.6L46.4 39.0L46.4 39.8L45.9 40.4L45.5 40.0L44.8 40.5L44.5 40.2L43.0 40.3L42.2 40.8L42.0 41.2L40.2 40.7L39.7 40.9L39.3 40.7L38.8 41.1L38.1 40.7L37.5 41.2L35.0 41.3L34.7 41.6L34.8 41.8L34.6 42.1L34.6 42.8L33.5 43.3L33.9 43.8L33.9 44.4L33.6 44.8L33.6 45.4L33.7 46.0L34.5 46.5L34.8 47.1L35.3 47.2L35.1 47.5L34.2 47.3L33.3 47.6L33.0 48.2L31.9 49.0L30.2 48.8L28.9 49.2L28.2 48.9L25.4 49.8L21.9 49.1L20.4 49.3L19.8 49.1L19.4 49.4L18.5 49.5L17.9 49.4L16.5 49.5L15.3 49.1L13.5 47.4L12.8 47.5L12.1 46.2L10.8 45.7L10.5 44.8L9.9 44.0L8.8 42.8L7.4 42.7L7.1 42.1L5.7 42.5L4.8 41.8L4.5 42.1L4.1 41.8L4.4 41.4L4.1 41.2L4.4 41.0L4.2 40.5L4.5 40.0L4.0 39.4L3.9 38.9L3.4 38.9L2.5 38.1L2.2 36.8L2.0 36.4L2.1 35.7L1.5 35.4L1.1 34.5L1.3 34.0L0.7 33.7L0.7 33.4L0.2 33.4Z","areas":{"Vysoké Tatry":"M53.7 13.0L53.4 12.7L53.9 12.0L53.7 11.4L53.4 11.3L53.5 11.0L53.2 10.8L53.5 10.6L53.5 10.1L54.1 9.9L54.9 10.1L55.4 10.4L55.4 10.6L55.6 10.9L56.5 11.4L56.8 11.5L56.7 11.0L57.0 10.3L57.0 9.6L57.4 9.0L57.6 8.1L57.8 7.8L57.9 7.8L58.0 8.2L58.3 7.9L58.1 7.7L58.2 7.5L58.4 7.5L58.6 7.2L59.1 6.9L59.9 7.1L60.0 6.9L60.4 6.9L60.7 7.1L60.9 6.9L60.8 6.2L61.0 5.9L60.8 6.0L60.9 5.6L61.6 5.7L61.8 5.4L61.9 5.5L61.9 5.9L62.4 5.8L62.5 5.5L63.1 5.9L62.9 6.1L62.9 6.3L62.7 6.4L62.5 7.4L62.3 7.8L62.3 8.2L62.7 8.4L63.8 7.7L64.0 8.4L64.2 8.7L64.0 9.3L64.4 9.8L65.2 10.4L65.2 10.5L65.6 10.6L66.1 11.1L66.0 11.3L66.1 11.9L66.5 12.2L65.7 13.2L64.8 13.9L64.9 14.1L64.7 14.4L64.8 14.5L64.7 14.5L64.7 14.6L64.8 14.8L64.2 15.1L64.1 15.2L63.7 14.8L63.5 15.0L63.5 15.3L63.2 15.5L63.2 15.9L62.9 15.6L62.9 16.1L63.0 16.2L62.8 16.3L62.7 16.2L62.5 16.6L62.3 16.6L62.3 16.5L61.6 16.7L61.2 17.1L61.0 17.1L60.5 17.7L60.5 17.9L61.1 18.0L61.2 18.2L60.9 18.8L60.6 18.7L60.4 18.9L60.5 19.1L60.3 19.3L60.3 19.5L60.1 19.7L58.3 18.7L58.0 19.2L55.2 18.8L55.1 18.6L55.9 18.5L56.3 18.0L55.8 18.0L55.6 17.6L55.6 17.1L54.6 16.0L54.7 15.8L55.5 15.8L55.5 15.3L55.7 14.7L55.6 14.3L55.8 14.2L55.9 13.4L55.0 13.5L55.1 13.4L54.8 13.4L54.7 13.1L54.4 13.3L54.3 12.8L54.6 12.5L54.9 12.5L55.0 12.2L55.2 12.0L54.5 12.4L54.0 12.5ZM46.6 8.9L46.3 8.5L45.7 8.5L45.1 7.8L45.6 7.0L46.3 6.7L46.5 6.4L46.5 6.2L48.2 4.7L47.9 4.2L48.2 4.1L48.5 4.4L49.0 4.1L48.9 4.6L49.1 4.7L48.9 5.4L49.8 5.5L50.3 6.0L50.8 5.4L51.6 5.3L51.6 6.2L51.8 6.5L51.7 7.1L51.9 7.7L51.6 8.3L51.9 8.4L52.2 8.9L51.6 9.2L51.5 9.7L51.2 10.0L51.0 10.9L50.7 11.1L50.2 11.0L50.0 10.9L50.1 10.8L49.8 10.6L49.6 10.3L49.4 10.3L49.0 10.7L48.3 10.5L48.0 10.3L48.0 10.0L47.8 9.9L47.3 9.8L47.2 9.1Z","Nízke Tatry":"M38.3 24.1L37.8 23.9L37.7 22.9L38.0 22.4L38.1 21.8L37.6 21.4L37.8 20.9L37.7 20.4L38.1 20.0L38.2 19.7L38.2 19.5L38.5 19.3L39.2 19.4L39.2 18.8L39.4 18.3L39.8 17.9L40.0 18.0L40.2 17.7L40.2 17.5L39.9 17.4L39.5 16.9L39.6 16.6L39.5 16.3L39.7 16.1L39.7 15.8L39.7 15.1L39.9 14.7L39.8 13.8L39.9 13.4L40.3 12.9L40.2 12.8L40.4 12.2L40.2 12.2L40.1 11.8L40.4 11.7L40.7 11.9L41.1 11.9L41.3 12.1L41.3 12.5L41.4 12.5L42.3 11.8L42.5 12.0L42.6 12.2L43.8 12.3L44.0 11.7L44.3 11.5L45.2 11.7L45.3 11.5L45.4 11.7L46.1 11.6L46.1 11.1L46.7 10.7L46.9 10.4L47.0 10.0L47.5 9.8L47.8 9.8L48.0 10.0L48.1 10.3L48.6 10.6L49.0 10.6L49.4 10.2L49.6 10.2L49.8 10.6L50.1 10.7L50.1 10.9L50.2 11.0L50.9 11.0L51.1 10.7L51.7 11.0L51.9 10.8L52.3 10.9L52.5 11.1L53.0 11.0L53.2 10.8L53.5 10.9L53.5 11.3L53.8 11.4L53.9 12.0L53.9 12.2L53.5 12.7L53.7 13.0L54.0 12.4L54.5 12.4L55.3 11.9L54.9 12.5L54.6 12.6L54.4 12.9L54.3 13.1L54.4 13.3L54.7 13.1L54.8 13.3L55.1 13.4L55.9 13.3L55.8 14.2L55.6 14.4L55.7 14.8L55.5 15.3L55.5 15.8L54.9 15.9L54.7 15.8L54.6 16.0L55.1 16.3L55.4 16.9L55.7 17.1L55.6 17.6L55.8 17.9L56.3 18.0L55.9 18.5L55.1 18.7L58.0 19.1L58.3 18.6L59.9 19.5L59.6 19.7L59.5 20.3L58.7 21.0L58.8 21.3L58.7 21.5L58.8 21.6L58.6 21.8L58.3 21.8L58.2 21.6L57.8 22.0L57.6 21.8L57.2 21.9L56.8 21.8L56.8 21.4L56.2 21.6L56.2 21.4L55.8 21.4L54.7 22.0L54.0 21.9L53.8 22.2L53.4 22.0L53.2 22.8L53.1 22.9L52.8 22.9L52.4 23.3L52.3 23.9L52.0 23.9L51.8 24.3L51.3 24.4L51.1 24.5L51.1 24.8L50.6 25.0L50.5 25.2L50.9 25.5L50.0 25.9L49.5 26.3L48.9 26.2L49.0 25.7L47.2 25.2L46.4 25.4L46.4 25.2L46.2 25.0L45.9 25.2L45.4 25.2L45.3 25.4L44.4 25.3L43.5 25.5L43.1 25.9L42.7 25.7L42.3 26.1L41.9 26.1L41.8 26.3L41.7 26.1L41.8 25.6L41.4 25.2L40.9 25.7L40.4 25.8L40.4 25.9L40.3 26.0L40.2 25.5L40.1 25.5L40.1 25.9L39.8 25.6L39.5 25.6L38.3 24.5L38.1 24.2Z","Malá Fatra":"M30.8 14.5L30.4 13.9L30.1 13.9L30.7 13.0L31.0 12.8L31.2 12.9L31.0 12.4L31.0 11.5L30.8 11.3L31.0 10.7L30.7 10.3L31.5 9.8L31.5 9.5L31.3 9.4L31.0 8.8L30.7 7.9L30.8 7.7L30.6 7.5L30.6 7.1L30.9 6.9L31.2 7.0L31.4 6.6L32.0 6.9L32.1 7.2L32.4 7.4L33.1 9.2L33.4 9.2L33.6 8.8L34.0 9.1L33.9 9.2L34.3 9.6L34.5 9.1L35.2 9.3L35.3 9.6L35.5 9.7L35.7 9.5L36.0 9.6L36.5 9.2L36.6 8.6L36.0 8.3L36.1 7.9L36.3 8.2L36.6 8.3L36.8 8.0L37.3 7.8L37.6 8.1L38.0 7.9L38.3 8.2L38.5 8.0L38.6 8.2L39.0 8.2L38.9 8.3L39.5 8.0L40.1 8.1L40.6 7.4L40.7 7.8L40.8 7.8L41.2 7.8L41.5 7.6L42.0 7.7L42.1 8.8L42.3 8.7L42.5 8.3L42.8 8.1L43.7 8.1L44.0 8.2L44.2 8.2L44.5 8.4L45.1 7.8L45.8 8.4L46.3 8.4L46.6 8.9L47.2 9.0L47.3 9.7L47.5 9.8L47.0 10.0L46.9 10.5L46.7 10.8L46.2 11.1L46.1 11.6L45.3 11.8L45.3 11.6L45.2 11.7L44.3 11.6L44.1 11.7L43.8 12.3L42.6 12.2L42.5 12.0L42.3 11.9L41.4 12.6L41.3 12.6L41.3 12.1L41.1 11.9L40.7 11.9L40.4 11.7L40.2 11.8L40.2 12.1L40.4 12.2L40.3 12.8L40.3 12.9L39.9 13.4L39.8 13.8L40.0 14.1L40.0 14.7L39.7 15.1L39.8 15.8L39.7 16.1L39.6 16.3L39.7 16.6L39.6 16.9L39.9 17.4L40.2 17.5L40.2 17.7L40.0 18.0L39.4 18.3L39.2 18.8L39.3 19.2L39.2 19.5L38.5 19.4L38.2 19.5L38.3 19.8L38.1 20.1L37.7 20.3L37.9 20.9L37.7 21.3L38.1 21.8L38.0 22.5L37.8 22.8L37.6 23.0L36.8 22.9L36.5 23.1L36.2 22.8L35.9 22.8L35.7 22.3L35.3 22.5L35.1 22.8L34.8 23.0L34.5 22.3L33.9 21.8L33.9 21.4L33.8 21.3L33.8 21.2L32.5 20.3L32.6 19.7L32.5 19.4L32.7 18.9L32.4 18.6L32.4 18.2L32.9 17.9L32.5 17.3L32.0 17.4L31.3 17.2L30.9 17.2L30.9 17.4L30.7 17.4L30.4 17.0L30.1 17.6L29.8 17.7L29.5 17.9L28.6 17.8L28.4 17.6L28.5 17.4L29.0 17.2L29.2 16.7L29.6 16.4L30.3 16.3L30.6 15.7L30.8 15.6L30.8 15.1L30.7 14.9L30.8 14.8Z"}}/*/GLYPHS*/;
+  const KINDS = [
+    { id: 'domy', full: 'Domy', short: 'Domy' },
+    { id: 'chaty', full: 'Chaty a chalupy', short: 'Chaty' },
+    { id: 'stav', full: 'Stavebné pozemky', short: 'Stavebné' },
+    { id: 'puda', full: 'Pôda a lesy', short: 'Pôda' },
+  ];
+  const KIND_ORDER = { domy: 0, chaty: 1, stav: 2, puda: 3 };
+  // 24×24 line pictograms, drawn in the kind's colour
+  const TYPE_ICON = {
+    domy: '<path d="M3.5 10.6 12 3.9l8.5 6.7"/><path d="M5.9 9v11.1h12.2V9"/><path d="M10.2 20.1v-5.4h3.6v5.4"/><path d="M15.9 7.1V4.6h1.9v4"/>',
+    chaty: '<path d="M2.4 12.4 13 3"/><path d="M21.6 12.4 11 3"/><path d="M5.4 10v10.2h13.2V10"/><path d="M5.4 14.2h13.2"/><path d="M5.4 17.2h13.2"/>',
+    stav: '<path d="M2.6 19.6 6.4 13h15l-3.8 6.6z"/><path d="M12 15.2c-2.6-2.9-3.9-5-3.9-6.7a3.9 3.9 0 0 1 7.8 0c0 1.7-1.3 3.8-3.9 6.7z"/><circle cx="12" cy="8.5" r="1.3"/>',
+    puda: '<path d="M2.5 20.2h19"/><path d="M8.3 3.6 4.4 9.6h2.3L3.8 14.4h9L9.9 9.6h2.3z"/><path d="M8.3 14.4v5.8"/><circle cx="17" cy="11.6" r="3.4"/><path d="M17 15v5.2"/>',
+  };
+  const typeIcon = (k) => `<svg class="ti k-${k}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TYPE_ICON[k] || TYPE_ICON.domy}</svg>`;
+  const PAGE = 60;          // Všetko and Uložené
+  const NEW_PAGE = 400;     // Nové shows everything up to this many at once
+  const FIRST_VISIT_DAYS = 3;
+
+  // ------------------------------------------------------ your own state
+  // Kept in this browser only.
+  const LS = { saved: 'np.saved', hidden: 'np.hidden', seen: 'np.seenUpTo', seenRun: 'np.seenRun', kinds: 'np.kinds', kraje: 'np.kraje' };
+  const read = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } };
+  const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
+
+  // saved: id -> { at: date saved, price: price then, s: snapshot of the card }
+  function readSaved() {
+    const raw = read(LS.saved, {});
+    const m = new Map();
+    if (Array.isArray(raw)) raw.forEach((id) => m.set(String(id), { at: null, price: null }));
+    else if (raw && typeof raw === 'object') {
+      for (const [id, v] of Object.entries(raw)) m.set(id, v && typeof v === 'object' ? v : { at: null, price: null });
+    }
+    return m;
+  }
+  const saved = readSaved();
+  const writeSaved = () => write(LS.saved, Object.fromEntries(saved));
+  const asList = (v) => (Array.isArray(v) ? v.map(String) : []);
+  const hidden = new Set(asList(read(LS.hidden, [])));
+  const writeHidden = () => write(LS.hidden, [...hidden]);
+
+  const addDays = (iso, n) => new Date(Date.parse(iso + 'T12:00:00Z') + n * 86400000).toISOString().slice(0, 10);
+  const todayLocal = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+
+  // "Read up to" is a DATA date: everything collected on or before it is read.
+  function readSeen() {
+    const v = read(LS.seen, null);
+    if (typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v)) return v;
+    let old = null;
+    try { old = localStorage.getItem('np.lastSeenAt'); } catch { /* ignore */ }
+    if (old && /^\d{4}-\d\d-\d\d/.test(old)) {
+      // the old page counted listings from that same day as still new
+      const d = addDays(old.slice(0, 10), -1);
+      write(LS.seen, d);
+      return d;
+    }
+    return null;
+  }
+  let seenUpTo = readSeen();
+  // which collection run you had read up to — two runs can share a date
+  let seenRun = typeof read(LS.seenRun, null) === 'string' ? read(LS.seenRun, null) : null;
+
+  const state = {
+    tab: 'nove',
+    kinds: new Set(asList(read(LS.kinds, null)).filter((k) => KIND_ORDER[k] != null)),
+    kraje: new Set(asList(read(LS.kraje, null))),    // checked against the data once it loads
+    q: '',
+    sort: 'new',
+    shown: PAGE,
+    showHidden: false,
+  };
+  if (!state.kinds.size) KINDS.forEach((k) => state.kinds.add(k.id));
+
+  // ----------------------------------------------------------- loading
+  let root = null;
+  async function fetchJson(name) {
+    let lastErr;
+    for (const r of root ? [root] : ROOTS) {
+      try {
+        const res = await fetch(r + name, { cache: 'no-cache' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        root = r;
+        return json;
+      } catch (e) { lastErr = e; }
+    }
+    throw lastErr || new Error('nenájdené');
+  }
+
+  function prep(d) {
+    const byId = new Map();
+    for (const c of d.cards) {
+      c.ids = c.ids || [c.id];
+      for (const id of c.ids) byId.set(id, c);
+    }
+    const gone = new Map();
+    for (const [kind, byDate] of Object.entries(d.gone || {})) {
+      for (const [date, ids] of Object.entries(byDate)) for (const id of ids) gone.set(id, { kind, date });
+    }
+    d.byId = byId;
+    d.goneById = gone;
+    return d;
+  }
+
+  const data = { inbox: null, all: null };
+  let allPromise = null;
+  const cur = () => data.all || data.inbox;
+  function ensureAll() {
+    if (!allPromise) {
+      allPromise = fetchJson('all.json').then((d) => {
+        data.all = prep(d);
+        refreshSnapshots();
+        return data.all;
+      });
+      allPromise.catch(() => { allPromise = null; });
+    }
+    return allPromise;
+  }
+
+  // -------------------------------------------------------- formatting
+  const NBSP = '\u00a0';
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const num = (n) => n.toLocaleString('sk-SK').replace(/\s/g, NBSP);
+  const eur = (n) => num(n) + NBSP + '€';
+  const m2 = (n) => num(n) + NBSP + 'm²';
+  const asDate = (iso) => new Date(iso + 'T12:00:00Z');
+  // "8. decembra", "utorok 8. decembra", "Utorok"
+  const longDate = (iso) => asDate(iso).toLocaleDateString('sk-SK', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+  const weekday = (iso) => asDate(iso).toLocaleDateString('sk-SK', { weekday: 'long', timeZone: 'UTC' });
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  // "1 ponuka", "3 ponuky", "154 ponúk"
+  const offers = (n) => `${num(n)}${NBSP}${n === 1 ? 'ponuka' : n >= 2 && n <= 4 ? 'ponuky' : 'ponúk'}`;
+  const millions = (n) => (n >= 1e6 ? `${(n / 1e6).toLocaleString('sk-SK', { maximumFractionDigits: 1 })}${NBSP}mil.${NBSP}€` : eur(n));
+  // land can go for 1,20 €/m²; show cents below 10 €
+  const perM2Text = (v) => (v < 10 ? v.toLocaleString('sk-SK', { maximumFractionDigits: 2 }) : num(Math.round(v))) + NBSP + '€/m²';
+
+  const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return 'Odkaz'; } };
+  function linkOf(v) {
+    const m = /^([nb]):(.*)$/.exec(v || '');
+    if (m) return { code: m[1], url: LINK[m[1]] + m[2], label: NAME[m[1]] };
+    const code = /nehnutelnosti\.sk/.test(v) ? 'n' : /bazos\.sk/.test(v) ? 'b' : 'y';
+    return { code, url: v, label: NAME[code] || hostOf(v) };
+  }
+  function imgOf(v) {
+    const m = /^([nby]):(.*)$/.exec(v || '');
+    if (!m) return v ? { src: v } : null;
+    return { src: IMG[m[1]] + m[2] };
+  }
+  // an image the CDN refuses: try the fallback once, then show "bez fotky"
+  window.npImgFail = (img) => {
+    const fb = img.getAttribute('data-fb');
+    if (fb) { img.removeAttribute('data-fb'); img.src = fb; } else img.remove();
+  };
+
+  const STAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>';
+  const STAR_ON = STAR.replace('fill="none"', 'fill="currentColor"');
+  const CROSS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  const LOUPE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>';
+
+  // the locator map for an area (or for several, in the logo)
+  const mapPaths = (areas) => `<path class="sk" d="${MAP.sk}"/>` +
+    areas.map((k) => MAP.areas[k]).filter(Boolean).map((d) => `<path class="kr" d="${d}"/>`).join('');
+  const locator = (areas, cls) => (MAP ? `<svg class="${cls}" viewBox="${MAP.viewBox}" aria-hidden="true">${mapPaths(areas)}</svg>` : '');
+
+  const krajName = (kr) => kr || null;
+
+  const isSaved = (c) => c.ids.some((id) => saved.has(id));
+  const isHidden = (c) => c.ids.some((id) => hidden.has(id));
+  const savedRec = (c) => c.ids.map((id) => saved.get(id)).find(Boolean);
+
+  // ------------------------------------------------------------ a card
+  /**
+   * opts.flag: { text, cls }  opts.was: old price  opts.note: small grey line
+   * opts.gone: listing is no longer up  opts.hide: show the ✕
+   */
+  function cardHtml(c, opts = {}) {
+    const links = (c.src || []).map(linkOf);
+    const href = links[0]?.url || '#';
+    const pic = c.img ? imgOf(c.img) : null;
+    const starred = opts.starred ?? isSaved(c);
+
+    // "Mlynica, Poprad"; an ad that names no village shows its okres
+    let town;
+    let area = null;
+    if (c.town) {
+      town = c.town;
+      area = c.okres ? (c.okres !== c.town ? c.okres : null) : krajName(c.kr);
+    } else town = c.okres ? `Okres ${c.okres}` : krajName(c.kr) || 'Miesto neuvedené';
+    const perM2 = c.p && c.la && (c.k === 'stav' || c.k === 'puda') ? c.p / c.la : null;
+
+    const facts = [];
+    if (c.ba) facts.push(`<span>${m2(c.ba)}</span>`);
+    if (c.la) facts.push(`<span>${c.k === 'domy' || c.k === 'chaty' ? `pozemok ${m2(c.la)}` : m2(c.la)}</span>`);
+
+    return `<article class="card${opts.gone ? ' is-gone' : ''}${opts.hide ? ' has-hide' : ''}" data-id="${esc(c.id)}">
+      <a class="ph" href="${esc(href)}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
+        ${pic ? `<img src="${esc(pic.src)}"${pic.fb ? ` data-fb="${esc(pic.fb)}"` : ''} alt="" loading="lazy" decoding="async" onerror="npImgFail(this)">` : ''}
+        <span class="none">Bez fotky</span>
+        ${opts.flag ? `<span class="flag ${opts.flag.cls || ''}">${esc(opts.flag.text)}</span>` : ''}
+      </a>
+      <button class="icon star" data-act="save" aria-pressed="${starred}" aria-label="${starred ? 'Odobrať z uložených' : 'Uložiť a sledovať cenu'}">${starred ? STAR_ON : STAR}</button>
+      <div class="body">
+        <a class="main" href="${esc(href)}" target="_blank" rel="noopener">
+          <div class="pr">
+            <span class="amt${c.p ? '' : ' ask'}">${c.p ? eur(c.p) : 'Cena dohodou'}</span>
+            ${opts.was ? `<s>${eur(opts.was)}</s>` : ''}
+            ${perM2 && !opts.was ? `<span class="unit">${perM2Text(perM2)}</span>` : ''}
+          </div>
+          <div class="pl"><strong>${esc(town)}</strong>${area ? `, ${esc(area)}` : ''}</div>
+          <div class="fx"><span class="kind">${typeIcon(c.k)}${esc(c.t || '')}</span>${facts.join('')}</div>
+          ${opts.note ? `<div class="note">${esc(opts.note)}</div>` : ''}
+        </a>
+        <div class="actions">
+          <div class="src">${links.map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join('')}</div>
+          ${opts.hide ? `<button class="icon hide" data-act="hide" aria-label="Skryť" title="Skryť">${CROSS}</button>` : ''}
+        </div>
+      </div>
+    </article>`;
+  }
+
+  // price move shown as a flag: −5 % green, +3 % red
+  function moveFlag(from, to) {
+    if (!from || !to || from === to) return null;
+    const pct = Math.round(((to - from) / from) * 100);
+    if (pct === 0) return null;
+    return { text: `${pct < 0 ? '−' : '+'}${Math.abs(pct)}${NBSP}%`, cls: pct < 0 ? '' : 'up' };
+  }
+
+  // ------------------------------------------------------- selections
+  const visible = (c) => !c.x && !isHidden(c);
+  const inKinds = (c) => state.kinds.has(c.k);
+  // Each card's area (c.kr) is where the property really is — worked out by
+  // the collector from its okres or town, not from the search that found it.
+  let KRAJE = [];
+  const allKraje = () => !KRAJE.length || KRAJE.every((k) => state.kraje.has(k));
+  const inKraje = (c) => allKraje() || (!!c.kr && state.kraje.has(c.kr));
+  const inFilters = (c) => inKinds(c) && inKraje(c);
+  function setKraje(list) {
+    KRAJE = Array.isArray(list) ? list : [];
+    for (const k of [...state.kraje]) if (!KRAJE.includes(k)) state.kraje.delete(k);
+    if (!state.kraje.size) KRAJE.forEach((k) => state.kraje.add(k));
+  }
+  const since = () => seenUpTo || (cur()?.dataDate ? addDays(cur().dataDate, -FIRST_VISIT_DAYS) : '0000-00-00');
+
+  const isNew = (c) => c.f > since() || (!!seenRun && c.f === seenUpTo && !!c.ft && c.ft > seenRun);
+  const newCards = () => (cur()?.cards || []).filter((c) => visible(c) && isNew(c));
+
+  // saved listings whose price moved, or that disappeared, since you last read
+  function watchItems() {
+    const d = cur();
+    if (!d) return [];
+    const from = since();
+    const out = [];
+    const done = new Set();
+    for (const [id, rec] of saved) {
+      const c = d.byId.get(id);
+      if (c) {
+        if (done.has(c)) continue;
+        done.add(c);
+        if (c.d && c.d[2] > from) out.push({ c, flag: moveFlag(c.d[0], c.d[1]), was: c.d[1] < c.d[0] ? c.d[0] : null });
+        continue;
+      }
+      const g = d.goneById.get(id);
+      if (g && g.kind === 'removed' && g.date > from && rec.s) {
+        out.push({ c: { ...rec.s, id, ids: [id] }, flag: { text: 'Stiahnuté', cls: 'gone' }, gone: true });
+      }
+    }
+    return out;
+  }
+
+  function savedItems() {
+    const d = cur();
+    const out = [];
+    const done = new Set();
+    for (const [id, rec] of saved) {
+      const c = d?.byId.get(id);
+      if (c) {
+        if (done.has(c)) continue;
+        done.add(c);
+        const r = savedRec(c) || rec;
+        const flag = r.price ? moveFlag(r.price, c.p) : null;
+        out.push({ c, at: r.at, flag, was: flag && c.p < r.price ? r.price : null });
+        continue;
+      }
+      const g = d?.goneById.get(id);
+      const snap = rec.s || { t: 'Inzerát', k: 'domy', src: [] };
+      const c2 = { ...snap, id, ids: [id] };
+      if (g?.kind === 'removed') out.push({ c: c2, at: rec.at, flag: { text: 'Stiahnuté', cls: 'gone' }, gone: true, note: `Stiahnuté ${longDate(g.date)}` });
+      else out.push({ c: c2, at: rec.at, flag: { text: 'Neoverené', cls: 'unknown' }, gone: true, note: 'Zmizol zo zoznamov, stav overte na webe' });
+    }
+    return out.sort((a, b) => (b.at || '').localeCompare(a.at || ''));
+  }
+
+  function allItems() {
+    const d = data.all;
+    if (!d) return [];
+    let list = d.cards.filter((c) => !c.x && (state.showHidden ? isHidden(c) : !isHidden(c)));
+    const terms = fold(state.q).split(/\s+/).filter(Boolean);
+    if (terms.length) list = list.filter((c) => terms.every((t) => matches(hay(c), t)));
+    const byPrice = (a, b) => (a.p ?? 9e15) - (b.p ?? 9e15);
+    return list.sort(state.sort === 'cheap' ? byPrice : (a, b) => (b.f || '').localeCompare(a.f || '') || byPrice(a, b));
+  }
+
+  // search: no diacritics, every word must match, crude Slovak stemming
+  const fold = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const hay = (c) => c._hay || (c._hay = fold(`${c.town || ''} ${c.okres || ''} ${c.kr || c.kraj || ''} ${c.t || ''} ${c.ti || ''}`));
+  const matches = (h, t) => h.includes(t) || (t.length >= 5 && h.includes(t.slice(0, -1))) || (t.length >= 6 && h.includes(t.slice(0, -2)));
+
+  // ------------------------------------------------------------ drawing
+  function drawMast() {
+    const d = cur();
+    if (MAP && KRAJE.length) $('logo').innerHTML = mapPaths(KRAJE);
+    const lim = d?.limits;
+    $('scope').textContent = lim?.priceTo ? `Domy, chaty a pozemky do ${millions(lim.priceTo)}` : '';
+
+    if (!d?.lastRun) { $('stamp').textContent = ''; return; }
+    const run = new Date(d.lastRun);
+    const day = new Date(run - run.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    const today = todayLocal();
+    const when = day === today ? 'dnes' : day === addDays(today, -1) ? 'včera' : longDate(day);
+    const time = run.toLocaleTimeString('sk-SK', { hour: 'numeric', minute: '2-digit' });
+    const stale = Date.now() - run > 36 * 3600 * 1000;
+    // a source that failed keeps its previous listings — say so
+    const fails = (d.failures || []).map((f) => SOURCE_NAME[f.split(':')[0]] || f.split(':')[0]);
+    $('stamp').innerHTML = `Aktualizované <b>${esc(when)} o${NBSP}${esc(time)}</b>` +
+      (stale ? '<span class="warn">Nové dáta neprišli, zber sa asi zastavil</span>' : '') +
+      (fails.length ? `<span class="warn">${esc(fails.join(', '))} sa nepodarilo stiahnuť</span>` : '');
+  }
+
+  // before all.json arrives, the Všetko numbers come from the per-area counts in inbox.json
+  function summaryCount(kindOk, krajOk) {
+    let n = 0;
+    for (const [kr, byKind] of Object.entries(cur()?.counts || {})) {
+      if (!krajOk(kr)) continue;
+      for (const [k, v] of Object.entries(byKind)) if (kindOk(k)) n += v;
+    }
+    return n;
+  }
+  const krajOn = (kr) => allKraje() || state.kraje.has(kr);
+
+  function counts() {
+    const nNew = newCards().filter(inFilters).length;
+    const nAll = data.all
+      ? data.all.cards.filter((c) => visible(c) && inFilters(c)).length
+      : summaryCount((k) => state.kinds.has(k), krajOn);
+    return { nove: nNew, ulozene: savedItems().filter((x) => inFilters(x.c)).length, vse: nAll };
+  }
+
+  function drawTabs() {
+    const n = counts();
+    $('tabs').innerHTML = [['nove', 'Nové'], ['ulozene', 'Uložené'], ['vse', 'Všetko']].map(([id, label]) =>
+      `<button class="tab" role="tab" data-tab="${id}" aria-selected="${state.tab === id}">${label}<span class="count">${num(n[id])}</span></button>`).join('');
+  }
+
+  const tile = (attr, pressed, n, inner) =>
+    `<button class="tile${n ? '' : ' zero'}" ${attr} aria-pressed="${pressed}">${inner}<span class="n">${num(n)}</span></button>`;
+
+  function drawFilters() {
+    let list = [];
+    if (state.tab === 'nove') list = newCards();
+    else if (state.tab === 'ulozene') list = savedItems().map((x) => x.c);
+    else if (data.all) list = data.all.cards.filter(visible);
+    // each group's numbers follow the other group's choice
+    const summary = state.tab === 'vse' && !data.all;
+    const nKind = (id) => (summary ? summaryCount((k) => k === id, krajOn) : list.filter((c) => c.k === id && inKraje(c)).length);
+    const nKraj = (kr) => (summary ? summaryCount((k) => state.kinds.has(k), (x) => x === kr) : list.filter((c) => c.kr === kr && inKinds(c)).length);
+    // nothing picked = everything shown, so only picked tiles look pressed
+    const kindsPicked = state.kinds.size < KINDS.length;
+    const krajePicked = !allKraje();
+
+    let html = `<div class="lg-row"><span class="lg-label" id="lg-typ">Typ</span>
+      <div class="tiles kinds" role="group" aria-labelledby="lg-typ">${KINDS.map((k) =>
+        tile(`data-kind="${k.id}"`, kindsPicked && state.kinds.has(k.id), nKind(k.id),
+          `${typeIcon(k.id)}<span><span class="full">${k.full}</span><span class="short">${k.short}</span></span>`)).join('')}</div></div>`;
+
+    if (KRAJE.length > 1) {
+      const okresy = cur()?.okresy || {};
+      html += `<div class="lg-row"><span class="lg-label" id="lg-kraj">Oblasť</span>
+        <div class="tiles kraje" role="group" aria-labelledby="lg-kraj">${KRAJE.map((kr) =>
+          tile(`data-kraj="${esc(kr)}" title="${esc(okresy[kr] ? 'Okresy ' + okresy[kr].join(', ') : kr)}"`, krajePicked && state.kraje.has(kr), nKraj(kr), `${locator([kr], 'loc')}<span>${esc(kr)}</span>`)).join('')}</div></div>`;
+    }
+    if (state.tab === 'vse') {
+      html += `<div class="lg-row"><span class="lg-label">Hľadať</span><div class="tools">
+        <label class="search">${LOUPE}<input id="q" type="search" placeholder="Obec alebo okres" autocomplete="off" spellcheck="false" value="${esc(state.q)}" aria-label="Hľadať obec alebo okres"></label>
+        <select id="sort" aria-label="Zoradenie">
+          <option value="new"${state.sort === 'new' ? ' selected' : ''}>Najnovšie</option>
+          <option value="cheap"${state.sort === 'cheap' ? ' selected' : ''}>Najlacnejšie</option>
+        </select></div></div>`;
+    }
+    const typing = document.activeElement?.id === 'q' ? document.activeElement.selectionStart : null;
+    $('filters').innerHTML = html;
+    if (typing != null && $('q')) {
+      $('q').focus();
+      try { $('q').setSelectionRange(typing, typing); } catch { /* ignore */ }
+    }
+  }
+
+  function dayHeading(iso, n) {
+    const today = todayLocal();
+    const near = iso === today || iso === addDays(today, -1);
+    const name = iso === today ? 'Dnes' : iso === addDays(today, -1) ? 'Včera' : cap(weekday(iso));
+    const date = near ? `${weekday(iso)} ${longDate(iso)}` : longDate(iso);
+    return `<div class="day"><h2>${name}<span class="date">${esc(date)}</span></h2><span class="n">${offers(n)}</span></div>`;
+  }
+
+  function drawNove() {
+    const out = $('out');
+    const from = since();
+    let html = '';
+
+    const watch = watchItems().filter((x) => inFilters(x.c));
+    if (watch.length) {
+      html += `<div class="day watch"><h2>${STAR_ON}Zmeny pri uložených</h2><span class="n">${offers(watch.length)}</span></div>
+        <div class="grid">${watch.map((x) => cardHtml(x.c, { flag: x.flag, was: x.was, gone: x.gone })).join('')}</div>`;
+    }
+
+    const list = newCards().filter(inFilters);
+    const days = new Map();
+    for (const c of list) {
+      if (!days.has(c.f)) days.set(c.f, []);
+      days.get(c.f).push(c);
+    }
+    let budget = Math.max(state.shown, NEW_PAGE);
+    for (const day of [...days.keys()].sort().reverse()) {
+      const group = days.get(day).sort((a, b) => KIND_ORDER[a.k] - KIND_ORDER[b.k] || (a.p ?? 9e15) - (b.p ?? 9e15));
+      const take = group.slice(0, budget);
+      budget -= take.length;
+      if (!take.length) break;
+      html += dayHeading(day, group.length) + `<div class="grid">${take.map((c) => cardHtml(c, { hide: true })).join('')}</div>`;
+    }
+
+    const rendered = Math.max(state.shown, NEW_PAGE);
+    const fromDay = addDays(from, 1);
+    if (list.length > rendered) {
+      html += `<button class="more" data-act="more">Zobraziť ďalších ${num(Math.min(NEW_PAGE, list.length - rendered))}</button>`;
+    } else if (list.length) {
+      html += `<div class="done"><h3>To je všetko nové od ${esc(longDate(fromDay))}</h3>
+        <p>Keď dáte Mám prečítané, nabudúce tu budú len ponuky, ktoré pribudnú.</p>
+        <button class="btn" data-act="seen">Mám prečítané</button></div>`;
+    } else if (!watch.length) {
+      html += `<div class="empty"><h3>Všetko prečítané</h3>
+        <p>Nové ponuky pribudnú po ďalšom stiahnutí dát, zvyčajne ráno.</p></div>`;
+    }
+    out.innerHTML = html;
+  }
+
+  function drawUlozene() {
+    const items = savedItems().filter((x) => inFilters(x.c));
+    if (!saved.size) {
+      $('out').innerHTML = `<div class="empty"><h3>Zatiaľ nič uložené</h3>
+        <p>Hviezdičkou si ponuku uložíte. Keď zlacnie alebo zmizne, uvidíte to hore v Nových.</p></div>`;
+      return;
+    }
+    if (!items.length) {
+      $('out').innerHTML = '<div class="empty"><h3>Nič v tomto výbere</h3><p>Uložené ponuky sú v inom type alebo oblasti.</p></div>';
+      return;
+    }
+    const slice = items.slice(0, state.shown);
+    $('out').innerHTML = `<div class="grid flat">${slice.map((x) =>
+      cardHtml(x.c, { flag: x.flag, was: x.was, gone: x.gone, starred: true, note: x.note || (x.at ? `Uložené ${longDate(x.at)}` : '') })).join('')}</div>` +
+      (items.length > state.shown ? `<button class="more" data-act="more">Zobraziť ďalších ${num(Math.min(PAGE, items.length - state.shown))}</button>` : '');
+  }
+
+  function drawVse() {
+    const items = allItems().filter(inFilters);
+    const slice = items.slice(0, state.shown);
+    const drop = (c) => c.d && c.d[1] < c.d[0];
+    const hiddenBtn = hidden.size || state.showHidden
+      ? `<button data-act="showhidden">${state.showHidden ? 'Späť na ponuky' : `Ukázať skryté (${num(hidden.size)})`}</button>` : '';
+    $('out').innerHTML = (items.length
+      ? `<div class="grid flat">${slice.map((c) => cardHtml(c, {
+          hide: !state.showHidden,
+          flag: drop(c) ? moveFlag(c.d[0], c.d[1]) : null,
+          was: drop(c) ? c.d[0] : null,
+          note: state.showHidden ? 'Skryté' : '',
+        })).join('')}</div>`
+      : `<div class="empty"><h3>${state.showHidden ? 'Nič skryté' : 'Nič nezodpovedá'}</h3>${state.showHidden ? '' : '<p>Skúste iný názov obce alebo zrušte výber typu či oblasti.</p>'}</div>`) +
+      (items.length > state.shown ? `<button class="more" data-act="more">Zobraziť ďalších ${num(Math.min(PAGE, items.length - state.shown))}</button>` : '') +
+      `<p class="foot">Zobrazených ${num(slice.length)} z ${num(items.length)}.${hiddenBtn}</p>`;
+  }
+
+  let drawToken = 0;
+  async function draw() {
+    const token = ++drawToken;
+    drawTabs();
+    drawFilters();
+    if ((state.tab === 'vse' || state.tab === 'ulozene' || since() < (data.inbox?.inboxFrom || '')) && !data.all) {
+      $('out').innerHTML = '<p class="loading">Načítavam všetky ponuky…</p>';
+      try { await ensureAll(); } catch (e) {
+        $('out').innerHTML = `<div class="empty"><h3>Ponuky sa nepodarilo načítať</h3><p>${esc(e.message)}. Skúste stránku obnoviť.</p></div>`;
+        return;
+      }
+      if (token !== drawToken) return;
+      drawTabs();
+      drawFilters();
+    }
+    if (state.tab === 'nove') drawNove();
+    else if (state.tab === 'ulozene') drawUlozene();
+    else drawVse();
+  }
+
+  // ------------------------------------------------------------ actions
+  const snap = (c) => {
+    const s = { k: c.k, t: c.t, p: c.p, src: (c.src || []).slice(0, 1) };
+    for (const f of ['town', 'okres', 'kr', 'img', 'ba', 'la']) if (c[f]) s[f] = c[f];
+    return s;
+  };
+  // keep the saved copies current, so a listing that disappears still shows
+  function refreshSnapshots() {
+    let changed = false;
+    for (const [id, rec] of saved) {
+      const c = data.all.byId.get(id);
+      if (!c) continue;
+      const s = snap(c);
+      if (JSON.stringify(s) !== JSON.stringify(rec.s)) { rec.s = s; changed = true; }
+    }
+    if (changed) writeSaved();
+  }
+
+  function findCard(id) {
+    const d = cur();
+    if (d?.byId.has(id)) return d.byId.get(id);
+    const rec = saved.get(id);
+    return rec ? { ...(rec.s || {}), id, ids: [id] } : null;
+  }
+
+  let toastTimer = null;
+  let undo = null;
+  function toast(text, onUndo) {
+    const t = $('toast');
+    undo = onUndo;
+    t.innerHTML = `<span>${esc(text)}</span>${onUndo ? '<button data-act="undo">Vrátiť</button>' : ''}`;
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.hidden = true; undo = null; }, 5000);
+  }
+
+  function setTab(tab) {
+    state.tab = tab;
+    state.shown = PAGE;
+    state.showHidden = false;
+    try { history.replaceState(null, '', tab === 'nove' ? location.pathname : `#${tab}`); } catch { /* ignore */ }
+    window.scrollTo(0, 0);
+    draw();
+  }
+
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-tab],[data-kind],[data-kraj],[data-act]');
+    if (!el) return;
+
+    if (el.dataset.tab) return setTab(el.dataset.tab);
+
+    if (el.dataset.kind) {
+      // nothing picked + tap one = only that one; untapping the last one = all again
+      const k = el.dataset.kind;
+      if (state.kinds.size === KINDS.length) { state.kinds.clear(); state.kinds.add(k); }
+      else {
+        state.kinds.has(k) ? state.kinds.delete(k) : state.kinds.add(k);
+        if (!state.kinds.size) KINDS.forEach((x) => state.kinds.add(x.id));
+      }
+      write(LS.kinds, [...state.kinds]);
+      state.shown = PAGE;
+      return draw();
+    }
+
+    if (el.dataset.kraj) {
+      // same rule as the types
+      const k = el.dataset.kraj;
+      if (allKraje()) { state.kraje.clear(); state.kraje.add(k); }
+      else {
+        state.kraje.has(k) ? state.kraje.delete(k) : state.kraje.add(k);
+        if (!state.kraje.size) KRAJE.forEach((x) => state.kraje.add(x));
+      }
+      write(LS.kraje, allKraje() ? [] : [...state.kraje]);
+      state.shown = PAGE;
+      return draw();
+    }
+
+    const act = el.dataset.act;
+    if (act === 'more') { state.shown = state.tab === 'nove' ? Math.max(state.shown, NEW_PAGE) + NEW_PAGE : state.shown + PAGE; return draw(); }
+    if (act === 'seen') {
+      seenUpTo = cur().dataDate;
+      seenRun = cur().lastRun || null;
+      write(LS.seen, seenUpTo);
+      write(LS.seenRun, seenRun);
+      window.scrollTo(0, 0);
+      return draw();
+    }
+    if (act === 'showhidden') { state.showHidden = !state.showHidden; state.shown = PAGE; return draw(); }
+    if (act === 'undo') { const f = undo; $('toast').hidden = true; undo = null; if (f) f(); return; }
+
+    const id = el.closest('.card')?.dataset.id;
+    const c = id && findCard(id);
+    if (!c) return;
+
+    if (act === 'save') {
+      if (isSaved(c)) {
+        const before = c.ids.map((x) => [x, saved.get(x)]).filter(([, v]) => v);
+        c.ids.forEach((x) => saved.delete(x));
+        writeSaved();
+        toast('Odobrané z uložených', () => { before.forEach(([x, v]) => saved.set(x, v)); writeSaved(); draw(); });
+      } else {
+        saved.set(c.id, { at: todayLocal(), price: c.p ?? null, s: snap(c) });
+        writeSaved();
+      }
+      return draw();
+    }
+    if (act === 'hide') {
+      c.ids.forEach((x) => hidden.add(x));
+      writeHidden();
+      toast('Skryté', () => { c.ids.forEach((x) => hidden.delete(x)); writeHidden(); draw(); });
+      return draw();
+    }
+  });
+
+  // the text is kept in state at once, so a redraw (all.json arriving) never loses it
+  let qTimer = null;
+  document.addEventListener('input', (e) => {
+    if (e.target.id !== 'q') return;
+    state.q = e.target.value;
+    state.shown = PAGE;
+    clearTimeout(qTimer);
+    qTimer = setTimeout(() => { if (data.all) drawVse(); }, 120);
+  });
+  document.addEventListener('change', (e) => {
+    if (e.target.id !== 'sort') return;
+    state.sort = e.target.value;
+    state.shown = PAGE;
+    if (data.all) drawVse();
+  });
+
+  // --------------------------------------------------------------- boot
+  const fromHash = location.hash.replace('#', '');
+  if (['ulozene', 'vse'].includes(fromHash)) state.tab = fromHash;
+
+  fetchJson('inbox.json')
+    .then((d) => {
+      data.inbox = prep(d);
+      setKraje(d.kraje);
+      drawMast();
+      return draw();
+    })
+    .catch((err) => {
+      $('stamp').textContent = '';
+      $('out').innerHTML = `<div class="empty"><h3>Dáta sa nepodarilo načítať</h3>
+        <p>${esc(err.message)}. Súbor <b>inbox.json</b> nie je v <b>./public/data/</b> ani v <b>./data/</b>.
+        Skontrolujte, či na GitHube prebehol workflow <b>Collect listings</b>.</p></div>`;
+    });
+})();
+</script>
+</body>
+</html>
