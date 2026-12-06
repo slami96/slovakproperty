@@ -25,4 +25,4 @@ once with the new settings.
 
 `.github/workflows/collect.yml` runs `collector.js` every morning (and on the
 **Run workflow** button in the Actions tab). It writes `public/data/`, commits,
-and Vercel publishes the page (`index.html`).
+and Vercel publishes the `public/` folder (the page is `public/index.html`).
