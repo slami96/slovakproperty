@@ -29,8 +29,8 @@ export const PARSER_VERSION = 2;
 
 const BASE = 'https://reality.bazos.sk';
 const PER_PAGE = 20;
-const DELAY_MS = 3000;      // 429s at 1.5s — Bazos wants a slower crawl
-const MAX_PAGES = 15;       // 300 newest per circle/section — see note above
+const DELAY_MS = 4000;      // Bazoš.sk 429s after ~200 pages at 3 s
+const MAX_PAGES = 12;       // 240 newest per circle/section — see note above
 const RETRIES = 4;
 
 
@@ -242,6 +242,7 @@ async function collectCircle(circle, section, cfg) {
   let total = null;
   let oldest = null;
   let complete = false;
+  let limited = false;
 
   for (let page = 0; page < MAX_PAGES; page++) {
     const offset = page * PER_PAGE;
@@ -257,7 +258,17 @@ async function collectCircle(circle, section, cfg) {
       ? `${BASE}/predam/${section}/?${params}`
       : `${BASE}/predam/${section}/${offset}/?${params}`;
 
-    const html = await fetchHtml(url);
+    let html;
+    try {
+      html = await fetchHtml(url);
+    } catch (err) {
+      // Deep in a list, a refusal (usually 429) costs only the older ads:
+      // keep what we read and treat the rest as outside the window.
+      if (page === 0) throw err;
+      console.error(`  ! bazos stopped ${circle.label}/${section} at page ${page + 1}: ${err.message}`);
+      limited = true;
+      break;
+    }
     if (html === null) {
       if (page === 0) throw new Error(`404 on ${url} — the address format may have changed`);
       complete = true;
@@ -281,7 +292,7 @@ async function collectCircle(circle, section, cfg) {
   }
 
   windows.set(`${circle.label}|${section}`, complete ? null : oldest);
-  return { found, total, complete, oldest };
+  return { found, total, complete, oldest, limited };
 }
 
 export async function collect(cfg) {
@@ -291,10 +302,22 @@ export async function collect(cfg) {
   windows = new Map();
   const all = [];
   const seen = new Set();
+  let failedLists = 0;
 
   for (const circle of circles) {
     for (const section of SECTIONS) {
-      const { found, total, complete, oldest } = await collectCircle(circle, section, cfg);
+      let res;
+      try {
+        res = await collectCircle(circle, section, cfg);
+      } catch (err) {
+        // a whole list refused: skip it today (its ads count as aged, not removed)
+        console.error(`  ! bazos skipped ${circle.label}/${section}: ${err.message}`);
+        failedLists++;
+        await sleep(120000);
+        continue;
+      }
+      const { found, total, complete, oldest, limited } = res;
+      if (limited) await sleep(120000);       // let Bazoš cool down before the next list
       let added = 0;
       for (const it of found) {
         if (seen.has(it.id)) continue;    // circles overlap
@@ -308,5 +331,8 @@ export async function collect(cfg) {
     }
   }
 
+  if (failedLists > circles.length * SECTIONS.length / 2) {
+    throw new Error(`${failedLists} of ${circles.length * SECTIONS.length} lists refused`);
+  }
   return all;
 }
